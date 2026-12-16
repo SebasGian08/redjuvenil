@@ -143,6 +143,7 @@ class PersonaController extends Controller
             'email' => ['nullable', 'email', 'max:150'],
             'direccion' => ['nullable', 'string', 'max:250'],
             'fecha_conversion' => ['nullable', 'date', 'before_or_equal:today'],
+            'bautizado' => ['nullable', Rule::in([0, 1])],
             'fecha_bautismo' => ['nullable', 'date', 'before_or_equal:today'],
             'observaciones' => ['nullable', 'string', 'max:2000'],
             'estado' => ['required', Rule::in([0, 1])],
@@ -163,6 +164,11 @@ class PersonaController extends Controller
         ]);
 
         $datos['estado'] = (int) $datos['estado'];
+        // Con fecha de bautismo, está bautizado; sin bautizar, no hay fecha
+        $datos['bautizado'] = ! empty($datos['fecha_bautismo']) ? 1 : (int) ($datos['bautizado'] ?? 0);
+        if (! $datos['bautizado']) {
+            $datos['fecha_bautismo'] = null;
+        }
         $datos['ministerios'] = array_map('intval', $datos['ministerios'] ?? []);
 
         return $datos;

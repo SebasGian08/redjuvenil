@@ -166,12 +166,23 @@
                                    value="{{ old('fecha_conversion', $persona->fecha_conversion?->format('Y-m-d')) }}">
                             @error('fecha_conversion')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        @php($esBautizado = (bool) old('bautizado', $persona->bautizado || $persona->fecha_bautismo))
                         <div class="mb-3">
-                            <label class="form-label" for="fecha_bautismo">Fecha de bautismo</label>
+                            <label class="form-label d-block">¿Está bautizado(a)?</label>
+                            <div class="btn-group w-100" role="group">
+                                <input type="radio" class="btn-check" name="bautizado" id="bautizado-no" value="0" autocomplete="off" @checked(! $esBautizado)>
+                                <label class="btn btn-outline-secondary" for="bautizado-no">No</label>
+                                <input type="radio" class="btn-check" name="bautizado" id="bautizado-si" value="1" autocomplete="off" @checked($esBautizado)>
+                                <label class="btn btn-outline-primary" for="bautizado-si"><i class="bx bx-water me-1"></i>Sí</label>
+                            </div>
+                        </div>
+                        <div class="mb-3 {{ $esBautizado ? '' : 'd-none' }}" id="bloque-fecha-bautismo">
+                            <label class="form-label" for="fecha_bautismo">Fecha de bautismo <small class="text-muted">(opcional)</small></label>
                             <input type="date" id="fecha_bautismo" name="fecha_bautismo" max="{{ now()->toDateString() }}"
                                    class="form-control @error('fecha_bautismo') is-invalid @enderror"
                                    value="{{ old('fecha_bautismo', $persona->fecha_bautismo?->format('Y-m-d')) }}">
                             @error('fecha_bautismo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            <div class="form-text">Si no recuerdas la fecha, déjala vacía.</div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label" for="observaciones">Observaciones</label>
@@ -199,6 +210,16 @@
 @endsection
 
 @push('scripts')
+<script>
+    // Mostrar la fecha de bautismo solo si está bautizado
+    document.querySelectorAll('input[name="bautizado"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            var si = document.getElementById('bautizado-si').checked;
+            document.getElementById('bloque-fecha-bautismo').classList.toggle('d-none', !si);
+            if (!si) document.getElementById('fecha_bautismo').value = '';
+        });
+    });
+</script>
 <script>
     // Muestra la edad al elegir la fecha de nacimiento.
     document.getElementById('fecha_nacimiento').addEventListener('change', function () {

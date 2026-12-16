@@ -110,7 +110,14 @@
                             </td>
                             <td class="text-center">{{ $p->edad ?? '—' }}</td>
                             <td>{{ $p->celular ?: ($p->telefono ?: '—') }}</td>
-                            <td>{{ $p->fecha_bautismo?->format('d/m/Y') ?? 'No' }}</td>
+                            <td>
+                                @if ($p->bautizado)
+                                    <span class="badge bg-label-primary">Sí</span>
+                                    <small class="text-muted">{{ $p->fecha_bautismo?->format('d/m/Y') }}</small>
+                                @else
+                                    <span class="text-muted">No</span>
+                                @endif
+                            </td>
                             <td>
                                 @if ($p->estado)
                                     <span class="badge bg-label-success">Activo</span>

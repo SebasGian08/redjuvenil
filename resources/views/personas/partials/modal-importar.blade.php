@@ -92,7 +92,7 @@
                                     <th>Sexo</th>
                                     <th>Nacimiento</th>
                                     <th>Celular</th>
-                                    <th>Bautismo</th>
+                                    <th>Bautizado</th>
                                     <th>Observación</th>
                                 </tr>
                             </thead>
@@ -182,7 +182,7 @@
             nombres: 'Juan Carlos', apellido_paterno: 'Pérez', apellido_materno: 'García',
             tipo_persona: TIPOS[0] || 'MIEMBRO', ministerio: MINISTERIOS[0] || '', sexo: 'M', fecha_nacimiento: '15/03/2005',
             celular: '987654321', telefono: '', email: 'juan@correo.com', direccion: 'Av. Principal 123',
-            fecha_conversion: '10/01/2020', fecha_bautismo: '20/06/2021', observaciones: 'Fila de ejemplo: bórrala antes de subir'
+            fecha_conversion: '10/01/2020', bautizado: 'SI', fecha_bautismo: '', observaciones: 'Fila de ejemplo: bórrala antes de subir'
         };
 
         var hoja = XLSX.utils.aoa_to_sheet([titulos, claves.map(function (c) { return ejemplo[c] || ''; })]);
@@ -335,7 +335,7 @@
                 '<td>' + esc(SEXOS[d.sexo] || '') + '</td>' +
                 '<td>' + fechaTexto(d.fecha_nacimiento) + '</td>' +
                 '<td>' + esc(d.celular) + '</td>' +
-                '<td>' + fechaTexto(d.fecha_bautismo) + '</td>' +
+                '<td>' + (d.bautizado ? 'Sí' + (d.fecha_bautismo ? ' · ' + fechaTexto(d.fecha_bautismo) : '') : 'No') + '</td>' +
                 '<td class="small" style="min-width: 220px;">' + (obs || '<span class="text-muted">—</span>') + '</td>' +
                 '</tr>';
         }).join('');

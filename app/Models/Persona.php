@@ -28,6 +28,7 @@ class Persona extends Model
         'email',
         'direccion',
         'fecha_conversion',
+        'bautizado',
         'fecha_bautismo',
         'observaciones',
         'estado',
@@ -37,6 +38,7 @@ class Persona extends Model
         'fecha_nacimiento' => 'date',
         'fecha_conversion' => 'date',
         'fecha_bautismo' => 'date',
+        'bautizado' => 'integer',
         'estado' => 'integer',
     ];
 

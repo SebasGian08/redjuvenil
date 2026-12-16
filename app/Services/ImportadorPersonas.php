@@ -34,7 +34,8 @@ class ImportadorPersonas
         'email'            => ['Correo', false, 'Correo válido'],
         'direccion'        => ['Dirección', false, 'Máx. 250'],
         'fecha_conversion' => ['Fecha de conversión', false, 'dd/mm/aaaa'],
-        'fecha_bautismo'   => ['Fecha de bautismo', false, 'dd/mm/aaaa'],
+        'bautizado'        => ['Bautizado', false, 'SI o NO (vacío = NO; si pones fecha de bautismo, cuenta como SI)'],
+        'fecha_bautismo'   => ['Fecha de bautismo', false, 'dd/mm/aaaa (opcional aunque sea SI)'],
         'observaciones'    => ['Observaciones', false, 'Texto libre'],
     ];
 
@@ -204,6 +205,24 @@ class ImportadorPersonas
             }
         }
 
+        // Bautizado: SI / NO; con fecha de bautismo siempre es SI
+        $bautizadoTexto = $texto('bautizado');
+        $bautizado = 0;
+        if ($bautizadoTexto !== null) {
+            $bautizado = match (mb_strtoupper(Str::ascii($bautizadoTexto))) {
+                'SI', 'S', 'X', '1', 'YES' => 1,
+                'NO', 'N', '0' => 0,
+                default => null,
+            };
+            if ($bautizado === null) {
+                $errores[] = "Bautizado \"{$bautizadoTexto}\" no válido (usa SI o NO).";
+                $bautizado = 0;
+            }
+        }
+        if ($fechas['fecha_bautismo']) {
+            $bautizado = 1;
+        }
+
         $datos = [
             'tipo_persona_id' => $tipoId,
             'nombres' => $texto('nombres'),
@@ -216,6 +235,7 @@ class ImportadorPersonas
             'email' => $texto('email') ? mb_strtolower($texto('email')) : null,
             'direccion' => $texto('direccion'),
             'fecha_conversion' => $fechas['fecha_conversion'],
+            'bautizado' => $bautizado,
             'fecha_bautismo' => $fechas['fecha_bautismo'],
             'observaciones' => $texto('observaciones'),
             'estado' => 1,
