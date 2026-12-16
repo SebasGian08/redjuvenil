@@ -1,0 +1,231 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Ministerio;
+use App\Models\Persona;
+use App\Models\TipoPersona;
+use App\Services\GestionMinisterios;
+use App\Services\ImportadorPersonas;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class PersonaController extends Controller
+{
+    public function __construct(private GestionMinisterios $ministeriosServicio)
+    {
+        $this->middleware('can:personas.ver')->only('index');
+        $this->middleware('can:personas.crear')->only('create', 'store', 'importarRevisar', 'importar');
+        $this->middleware('can:personas.editar')->only('edit', 'update');
+        $this->middleware('can:personas.eliminar')->only('destroy');
+    }
+
+    public function index(Request $request)
+    {
+        $q = trim((string) $request->query('q'));
+        $tipoId = $request->query('tipo');
+        $sexo = (string) $request->query('sexo');
+        $estado = $request->query('estado');
+        $ministerioId = (string) $request->query('ministerio');
+
+        $personas = Persona::query()
+            ->with(['tipo', 'usuario', 'ministeriosActivos'])
+            ->when($q !== '', fn ($query) => $query->where(function ($w) use ($q) {
+                $w->where(DB::raw("CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno)"), 'like', "%{$q}%")
+                  ->orWhere('celular', 'like', "%{$q}%")
+                  ->orWhere('telefono', 'like', "%{$q}%")
+                  ->orWhere('email', 'like', "%{$q}%");
+            }))
+            ->when($tipoId, fn ($query) => $query->where('tipo_persona_id', $tipoId))
+            ->when($ministerioId === 'sin', fn ($query) => $query->doesntHave('ministeriosActivos'))
+            ->when($ministerioId !== '' && $ministerioId !== 'sin', fn ($query) => $query->whereHas('ministeriosActivos', fn ($m) => $m->where('ministerios.id', (int) $ministerioId)))
+            ->when($sexo !== '', fn ($query) => $query->where('sexo', $sexo))
+            ->when($estado !== null && $estado !== '', fn ($query) => $query->where('estado', (int) $estado))
+            ->orderBy('nombres')
+            ->orderBy('apellido_paterno')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('personas.index', [
+            'personas' => $personas,
+            'q' => $q,
+            'tipoId' => $tipoId,
+            'sexo' => $sexo,
+            'estado' => $estado,
+            'ministerioId' => $ministerioId,
+            'ministerios' => Ministerio::orderBy('nombre')->get(),
+            'tipos' => TipoPersona::orderBy('nombre')->get(),
+            'columnasImport' => ImportadorPersonas::COLUMNAS,
+            'maxFilasImport' => ImportadorPersonas::MAX_FILAS,
+        ]);
+    }
+
+    public function create()
+    {
+        return view('personas.form', [
+            'persona' => new Persona(['estado' => 1]),
+            'tipos' => $this->tiposActivos(),
+            'ministerios' => $this->ministeriosActivos(),
+            'ministeriosPersona' => collect(),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $datos = $this->validar($request);
+        $ministerioIds = $datos['ministerios'];
+        unset($datos['ministerios']);
+
+        $persona = DB::transaction(function () use ($datos, $ministerioIds) {
+            $persona = Persona::create($datos);
+            $this->ministeriosServicio->sincronizar($persona, $ministerioIds);
+
+            return $persona;
+        });
+
+        return redirect()->route('personas.index')->with('ok', "Persona {$persona->nombre_completo} registrada.");
+    }
+
+    public function edit(Persona $persona)
+    {
+        return view('personas.form', [
+            'persona' => $persona,
+            'tipos' => $this->tiposActivos($persona->tipo_persona_id),
+            'ministerios' => $this->ministeriosActivos($persona->ministeriosActivos()->pluck('ministerios.id')->all()),
+            'ministeriosPersona' => $persona->ministeriosActivos()->get()->keyBy('id'),
+        ]);
+    }
+
+    public function update(Request $request, Persona $persona)
+    {
+        $datos = $this->validar($request);
+        $ministerioIds = $datos['ministerios'];
+        unset($datos['ministerios']);
+
+        DB::transaction(function () use ($persona, $datos, $ministerioIds) {
+            $persona->update($datos);
+            $this->ministeriosServicio->sincronizar($persona, $ministerioIds);
+        });
+
+        return redirect()->route('personas.index')->with('ok', "Persona {$persona->nombre_completo} actualizada.");
+    }
+
+    public function destroy(Persona $persona)
+    {
+        if ($persona->usuario) {
+            return back()->with('error', "{$persona->nombre_completo} tiene el usuario {$persona->usuario->username}. Desvincúlalo en Seguridad → Usuarios antes de eliminarla.");
+        }
+
+        // Borrado lógico: se llena deleted_at y se conserva el historial.
+        $persona->delete();
+
+        return redirect()->route('personas.index')->with('ok', "Persona {$persona->nombre_completo} eliminada.");
+    }
+
+    private function validar(Request $request): array
+    {
+        foreach (['nombres', 'apellido_paterno', 'apellido_materno', 'direccion'] as $campo) {
+            if ($request->filled($campo)) {
+                $request->merge([$campo => preg_replace('/\s+/', ' ', trim($request->input($campo)))]);
+            }
+        }
+
+        $datos = $request->validate([
+            'tipo_persona_id' => ['required', 'integer', Rule::exists('personas_tipo', 'id')],
+            'nombres' => ['required', 'string', 'max:100'],
+            'apellido_paterno' => ['nullable', 'string', 'max:80'],
+            'apellido_materno' => ['nullable', 'string', 'max:80'],
+            'fecha_nacimiento' => ['nullable', 'date', 'before_or_equal:today'],
+            'sexo' => ['nullable', Rule::in(['M', 'F', 'OTRO'])],
+            'telefono' => ['nullable', 'string', 'max:30'],
+            'celular' => ['nullable', 'string', 'max:30'],
+            'email' => ['nullable', 'email', 'max:150'],
+            'direccion' => ['nullable', 'string', 'max:250'],
+            'fecha_conversion' => ['nullable', 'date', 'before_or_equal:today'],
+            'fecha_bautismo' => ['nullable', 'date', 'before_or_equal:today'],
+            'observaciones' => ['nullable', 'string', 'max:2000'],
+            'estado' => ['required', Rule::in([0, 1])],
+            'ministerios' => ['nullable', 'array'],
+            'ministerios.*' => ['integer', Rule::exists('ministerios', 'id')],
+        ], [
+            'before_or_equal' => 'La :attribute no puede ser una fecha futura.',
+        ], [
+            'tipo_persona_id' => 'tipo de persona',
+            'apellido_paterno' => 'apellido paterno',
+            'apellido_materno' => 'apellido materno',
+            'fecha_nacimiento' => 'fecha de nacimiento',
+            'telefono' => 'teléfono',
+            'email' => 'correo',
+            'direccion' => 'dirección',
+            'fecha_conversion' => 'fecha de conversión',
+            'fecha_bautismo' => 'fecha de bautismo',
+        ]);
+
+        $datos['estado'] = (int) $datos['estado'];
+        $datos['ministerios'] = array_map('intval', $datos['ministerios'] ?? []);
+
+        return $datos;
+    }
+
+    /**
+     * Revisa las filas del Excel (leídas en el navegador) y devuelve qué se va a cargar.
+     */
+    public function importarRevisar(Request $request, ImportadorPersonas $importador)
+    {
+        $revision = $importador->revisar($this->filasDeImportacion($request));
+        $conError = collect($revision)->filter(fn ($f) => ! empty($f['errores']))->count();
+
+        return response()->json([
+            'filas' => $revision,
+            'total' => count($revision),
+            'correctas' => count($revision) - $conError,
+            'con_error' => $conError,
+        ]);
+    }
+
+    /**
+     * Guarda las filas correctas. Las que tienen errores se omiten.
+     */
+    public function importar(Request $request, ImportadorPersonas $importador)
+    {
+        $guardadas = $importador->importar($this->filasDeImportacion($request));
+
+        session()->flash('ok', "Se importaron {$guardadas} persona(s) desde Excel.");
+
+        return response()->json(['guardadas' => $guardadas]);
+    }
+
+    private function filasDeImportacion(Request $request): array
+    {
+        $request->validate([
+            'filas' => ['required', 'array', 'min:1', 'max:' . ImportadorPersonas::MAX_FILAS],
+            'filas.*' => ['array'],
+        ], [
+            'filas.required' => 'El archivo no tiene filas con datos.',
+            'filas.max' => 'Máximo ' . ImportadorPersonas::MAX_FILAS . ' filas por archivo.',
+        ]);
+
+        return $request->input('filas');
+    }
+
+    /** Ministerios activos, más los que la persona ya tiene aunque estén inactivos. */
+    private function ministeriosActivos(array $actuales = [])
+    {
+        return Ministerio::query()
+            ->where('estado', 1)
+            ->when($actuales, fn ($q) => $q->orWhereIn('id', $actuales))
+            ->orderBy('nombre')
+            ->get();
+    }
+
+    /** Tipos activos, más el tipo actual de la persona aunque esté inactivo. */
+    private function tiposActivos(?int $actual = null)
+    {
+        return TipoPersona::query()
+            ->where('estado', 1)
+            ->when($actual, fn ($q) => $q->orWhere('id', $actual))
+            ->orderBy('nombre')
+            ->get();
+    }
+}

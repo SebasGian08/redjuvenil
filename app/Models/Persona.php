@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Persona extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'personas';
+
+    protected $fillable = [
+        'tipo_persona_id',
+        'nombres',
+        'apellido_paterno',
+        'apellido_materno',
+        'documento_tipo',
+        'documento_numero',
+        'fecha_nacimiento',
+        'sexo',
+        'telefono',
+        'celular',
+        'email',
+        'direccion',
+        'fecha_conversion',
+        'fecha_bautismo',
+        'observaciones',
+        'estado',
+    ];
+
+    protected $casts = [
+        'fecha_nacimiento' => 'date',
+        'fecha_conversion' => 'date',
+        'fecha_bautismo' => 'date',
+        'estado' => 'integer',
+    ];
+
+    public function tipo(): BelongsTo
+    {
+        return $this->belongsTo(TipoPersona::class, 'tipo_persona_id');
+    }
+
+    /** Todos los ministerios en los que estuvo o está (con fechas). */
+    public function ministerios(): BelongsToMany
+    {
+        return $this->belongsToMany(Ministerio::class, 'persona_ministerio', 'persona_id', 'ministerio_id')
+            ->withPivot(['id', 'fecha_inicio', 'fecha_fin', 'estado', 'observaciones']);
+    }
+
+    /** Ministerios a los que pertenece actualmente. */
+    public function ministeriosActivos(): BelongsToMany
+    {
+        return $this->ministerios()
+            ->wherePivot('estado', 1)
+            ->wherePivotNull('fecha_fin');
+    }
+
+    public function usuario(): HasOne
+    {
+        return $this->hasOne(Usuario::class, 'persona_id');
+    }
+
+    public function getEdadAttribute(): ?int
+    {
+        return $this->fecha_nacimiento?->age;
+    }
+
+    public function getNombreCompletoAttribute(): string
+    {
+        return trim("{$this->nombres} {$this->apellido_paterno} {$this->apellido_materno}");
+    }
+}
