@@ -23,6 +23,7 @@
     .gc-tabla tr.r-timoteo td { background: #e2efda; }
     .gc-tabla tr.r-servidor td { background: #fdefd8; }
     .gc-tabla tr.r-asistente td { background: #b4c6e7; }
+    .gc-tabla tr.r-asistente-f td { background: #f4d7ef; }
     .gc-tabla td.vacio { color: #a1acb8; font-style: italic; }
     .grupo-ministerio { border-left: 3px solid var(--bs-primary, #696cff); padding-left: .75rem; }
 </style>
@@ -115,7 +116,7 @@
                         ->merge($resp->where('cargo', 'LIDER')->map(fn ($r) => ['Tutor', 'tutor', $r->persona?->nombre_completo]))
                         ->merge($resp->where('cargo', 'TIMONEO')->map(fn ($r) => ['Timoteo', 'timoteo', $r->persona?->nombre_completo]))
                         ->merge($miembros->filter($esServidor)->map(fn ($i) => ['Servidor', 'servidor', $i->persona?->nombre_completo]))
-                        ->merge($miembros->reject($esServidor)->map(fn ($i) => ['Asistente', 'asistente', $i->persona?->nombre_completo])))
+                        ->merge($miembros->reject($esServidor)->map(fn ($i) => ['Asistente', $i->persona?->sexo === 'F' ? 'asistente-f' : 'asistente', $i->persona?->nombre_completo])))
                     <div class="col-sm-6 col-lg-4 col-xxl-3">
                         <div class="card h-100 celula-card {{ $celula->estado ? '' : 'opacity-75' }}">
                             <div class="franja bg-{{ $celula->estado ? 'primary' : 'secondary' }}"></div>
