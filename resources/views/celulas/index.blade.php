@@ -116,7 +116,7 @@
                         ->merge($resp->where('cargo', 'LIDER')->map(fn ($r) => ['Tutor', 'tutor', $r->persona?->nombre_completo]))
                         ->merge($resp->where('cargo', 'TIMONEO')->map(fn ($r) => ['Timoteo', 'timoteo', $r->persona?->nombre_completo]))
                         ->merge($miembros->filter($esServidor)->map(fn ($i) => ['Servidor', 'servidor', $i->persona?->nombre_completo]))
-                        ->merge($miembros->reject($esServidor)->map(fn ($i) => ['Asistente', $i->persona?->sexo === 'F' ? 'asistente-f' : 'asistente', $i->persona?->nombre_completo])))
+                        ->merge($miembros->reject($esServidor)->sortBy(fn ($i) => ($i->persona?->sexo === 'F' ? '1' : '0') . $i->persona?->nombre_completo)->map(fn ($i) => ['Asistente', $i->persona?->sexo === 'F' ? 'asistente-f' : 'asistente', $i->persona?->nombre_completo])))
                     <div class="col-sm-6 col-lg-4 col-xxl-3">
                         <div class="card h-100 celula-card {{ $celula->estado ? '' : 'opacity-75' }}">
                             <div class="franja bg-{{ $celula->estado ? 'primary' : 'secondary' }}"></div>
