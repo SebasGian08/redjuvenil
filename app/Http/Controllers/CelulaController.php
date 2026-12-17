@@ -47,7 +47,7 @@ class CelulaController extends Controller
 
         $relaciones = ['ministerio', 'responsablesActivos.persona'];
         if ($vista === 'tarjetas') {
-            $relaciones[] = 'integrantesActivos.persona';
+            $relaciones[] = 'integrantesActivos.persona.tipo';
         }
 
         $celulas = Celula::query()

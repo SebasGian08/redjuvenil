@@ -12,6 +12,18 @@
     .celula-card .avatar-group .avatar { margin-left: -.55rem; border: 2px solid #fff; border-radius: 50%; }
     .celula-card .avatar-group .avatar:first-child { margin-left: 0; }
     .celula-card .resp-label { font-size: .7rem; letter-spacing: .03em; }
+    /* Tabla tipo hoja: Rol | Nombre */
+    .gc-tabla { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .gc-tabla th, .gc-tabla td { border: 1px solid #d9dee3; padding: .2rem .5rem; vertical-align: middle; }
+    .gc-tabla thead th { background: #fff; text-align: center; font-weight: 700; color: #384551; font-size: .9rem; }
+    .gc-tabla td.rol { width: 34%; font-weight: 700; color: #384551; white-space: nowrap; }
+    .gc-tabla td.nombre { color: #384551; }
+    .gc-tabla tr.r-supervisor td { background: #fbe2d5; }
+    .gc-tabla tr.r-tutor td { background: #dde8f5; }
+    .gc-tabla tr.r-timoteo td { background: #e2efda; }
+    .gc-tabla tr.r-servidor td { background: #fdefd8; }
+    .gc-tabla tr.r-asistente td { background: #b4c6e7; }
+    .gc-tabla td.vacio { color: #a1acb8; font-style: italic; }
     .grupo-ministerio { border-left: 3px solid var(--bs-primary, #696cff); padding-left: .75rem; }
 </style>
 @endpush
@@ -96,62 +108,45 @@
             <div class="row g-4 mb-4">
                 @foreach ($grupo as $celula)
                     @php($resp = $celula->responsablesActivos->sortBy('numero'))
-                    @php($miembros = $celula->integrantesActivos->sortBy(fn ($i) => $i->persona?->nombre_completo)->values())
+                    @php($idsResp = $resp->pluck('persona_id')->all())
+                    @php($miembros = $celula->integrantesActivos->reject(fn ($i) => in_array($i->persona_id, $idsResp))->sortBy(fn ($i) => $i->persona?->nombre_completo))
+                    @php($esServidor = fn ($i) => mb_strtoupper($i->persona?->tipo?->nombre ?? '') === 'SERVIDOR')
+                    @php($filas = collect()
+                        ->merge($resp->where('cargo', 'LIDER')->map(fn ($r) => ['Tutor', 'tutor', $r->persona?->nombre_completo]))
+                        ->merge($resp->where('cargo', 'TIMONEO')->map(fn ($r) => ['Timoteo', 'timoteo', $r->persona?->nombre_completo]))
+                        ->merge($miembros->filter($esServidor)->map(fn ($i) => ['Servidor', 'servidor', $i->persona?->nombre_completo]))
+                        ->merge($miembros->reject($esServidor)->map(fn ($i) => ['Asistente', 'asistente', $i->persona?->nombre_completo])))
                     <div class="col-sm-6 col-lg-4 col-xxl-3">
                         <div class="card h-100 celula-card {{ $celula->estado ? '' : 'opacity-75' }}">
                             <div class="franja bg-{{ $celula->estado ? 'primary' : 'secondary' }}"></div>
-                            <div class="card-body d-flex flex-column">
+                            <div class="card-body d-flex flex-column p-3">
                                 {{-- Encabezado --}}
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <span class="badge bg-label-primary">{{ $celula->codigo }}</span>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <a href="{{ route('celulas.show', $celula) }}" class="text-body fw-semibold text-truncate me-2" title="{{ $celula->nombre }}">{{ $celula->nombre }}</a>
                                     @if ($celula->estado)
                                         <span class="badge bg-label-success">Activa</span>
                                     @else
                                         <span class="badge bg-label-secondary">Inactiva</span>
                                     @endif
                                 </div>
-                                <h5 class="card-title mb-3">
-                                    <a href="{{ route('celulas.show', $celula) }}" class="text-body stretched-link-off">{{ $celula->nombre }}</a>
-                                </h5>
 
-                                {{-- Tutores y timoneos --}}
-                                @foreach (\App\Models\Celula::CARGOS as $cargo => [$singular, $plural])
-                                    @php($lista = $resp->where('cargo', $cargo))
-                                    <div class="mb-2">
-                                        <div class="text-uppercase text-muted resp-label mb-1">
-                                            {{ $plural }}
-                                        </div>
-                                        @forelse ($lista as $r)
-                                            <div class="small fw-semibold">{{ $r->persona?->nombre_completo }}</div>
-                                        @empty
-                                            <div class="small text-muted">Sin asignar</div>
-                                        @endforelse
-                                    </div>
-                                @endforeach
-
-                                {{-- Integrantes --}}
-                                <div class="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                                    <div class="d-flex align-items-center avatar-group">
-                                        @foreach ($miembros->take(5) as $i)
-                                            <div class="avatar avatar-sm" title="{{ $i->persona?->nombre_completo }}">
-                                                <span class="avatar-initial rounded-circle bg-label-{{ ['primary', 'success', 'info', 'warning', 'danger'][$loop->index % 5] }}">
-                                                    {{ mb_strtoupper(mb_substr($i->persona?->nombres ?? '?', 0, 1) . mb_substr($i->persona?->apellido_paterno ?? '', 0, 1)) }}
-                                                </span>
-                                            </div>
+                                {{-- Tabla Rol | Nombre --}}
+                                <table class="gc-tabla">
+                                    <thead>
+                                        <tr><th colspan="2">{{ $celula->codigo }}</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @if ($resp->where('cargo', 'LIDER')->isEmpty())
+                                            <tr class="r-tutor"><td class="rol">Tutor</td><td class="nombre vacio">Sin asignar</td></tr>
+                                        @endif
+                                        @foreach ($filas as [$rol, $clase, $nombre])
+                                            <tr class="r-{{ $clase }}"><td class="rol">{{ $rol }}</td><td class="nombre">{{ $nombre }}</td></tr>
                                         @endforeach
-                                        @if ($miembros->count() > 5)
-                                            <div class="avatar avatar-sm" title="{{ $miembros->count() - 5 }} más">
-                                                <span class="avatar-initial rounded-circle bg-secondary">+{{ $miembros->count() - 5 }}</span>
-                                            </div>
-                                        @endif
-                                        @if ($miembros->isEmpty())
-                                            <small class="text-muted">Sin integrantes</small>
-                                        @endif
-                                    </div>
-                                    <div class="text-end">
-                                        <span class="fs-5 fw-bold">{{ $celula->integrantes_activos_count }}</span>
-                                        <small class="d-block text-muted lh-1">integrantes</small>
-                                    </div>
+                                    </tbody>
+                                </table>
+
+                                <div class="mt-auto pt-2 text-end">
+                                    <small class="text-muted">{{ $celula->integrantes_activos_count }} integrante(s)</small>
                                 </div>
                             </div>
                             <div class="card-footer border-top py-2 d-flex justify-content-between">
