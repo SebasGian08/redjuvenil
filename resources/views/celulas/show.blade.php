@@ -187,7 +187,7 @@
                                 @continue(in_array($p->id, $idsIntegrantes))
                                 @php($otra = $celulaDePersona[$p->id] ?? null)
                                 <option value="{{ $p->id }}" data-otra="{{ $otra?->nombre }}">
-                                    {{ $p->nombre_completo }}{{ $otra ? '  — en ' . $otra->codigo : '' }}
+                                    {{ $p->nombre_completo }}{{ $otra ? '  — en ' . $otra->nombre : '' }}
                                 </option>
                             @endforeach
                         </select>
