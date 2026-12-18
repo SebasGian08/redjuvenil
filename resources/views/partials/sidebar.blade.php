@@ -2,8 +2,14 @@
 <aside id="layout-menu" class="layout-menu menu-vertical menu bg-menu-theme">
     <div class="app-brand demo">
         <a href="{{ route('inicio') }}" class="app-brand-link">
-            <img src="{{ asset('assets/img/logo/logorj-menu.png') }}" alt="Red Juvenil San Felipe" style="height: 52px; width: auto; max-width: 190px;">
+            <img src="{{ asset('assets/img/logo/logorj-menu.png') }}" alt="Red Juvenil San Felipe" class="logo-full" style="height: 52px; width: auto; max-width: 190px;">
+            <img src="{{ asset('assets/img/logo/favicon-rj.png') }}" alt="RJ" class="logo-mini">
         </a>
+
+        {{-- Contraer / expandir el menú (solo PC y laptop) --}}
+        <button type="button" class="btn btn-menu-mini ms-auto d-none d-xl-block" title="Contraer o expandir el menú" aria-label="Contraer o expandir el menú">
+            <i class="bx bx-menu fs-4"></i>
+        </button>
 
         <a href="javascript:void(0);" class="layout-menu-toggle menu-link text-large ms-auto d-block d-xl-none">
             <i class="bx bx-chevron-left bx-sm align-middle"></i>

@@ -1,0 +1,43 @@
+/* ============================================================
+   Menú lateral contraído ("mini") en PC / laptop (>= 1200px).
+   Se activa con la clase .menu-mini en <html> y se recuerda
+   en localStorage. Al pasar el mouse el menú se despliega
+   encima del contenido sin moverlo.
+   ============================================================ */
+.btn-menu-mini { color: #697a8d; line-height: 1; padding: .25rem; border-radius: .375rem; }
+.btn-menu-mini:hover { color: #696cff; background: rgba(105, 108, 255, .08); }
+.app-brand .logo-mini { display: none; height: 34px; width: auto; }
+
+@media (min-width: 1200px) {
+    html.menu-mini .layout-menu-fixed .layout-page,
+    html.menu-mini.layout-menu-fixed .layout-page { padding-left: 5.25rem !important; }
+
+    html.menu-mini .layout-menu {
+        width: 5.25rem !important;
+        overflow: hidden;
+        transition: width .2s ease, box-shadow .2s ease;
+        z-index: 1100;
+    }
+    html.menu-mini .layout-menu:not(:hover) .menu-inner > .menu-item,
+    html.menu-mini .layout-menu:not(:hover) .menu-inner > .menu-header { width: auto; }
+
+    /* Contraído (sin hover): solo íconos */
+    html.menu-mini .layout-menu:not(:hover) .menu-link > div,
+    html.menu-mini .layout-menu:not(:hover) .menu-header-text,
+    html.menu-mini .layout-menu:not(:hover) .menu-sub,
+    html.menu-mini .layout-menu:not(:hover) .logo-full,
+    html.menu-mini .layout-menu:not(:hover) .btn-menu-mini { display: none !important; }
+    html.menu-mini .layout-menu:not(:hover) .logo-mini { display: block; }
+    html.menu-mini .layout-menu:not(:hover) .menu-toggle::after { display: none; }
+    html.menu-mini .layout-menu:not(:hover) .menu-header { margin-left: 0; text-align: center; }
+    html.menu-mini .layout-menu:not(:hover) .menu-header::before { left: 1.6rem; width: 2rem; }
+    html.menu-mini .layout-menu:not(:hover) .menu-link { justify-content: center; }
+    html.menu-mini .layout-menu:not(:hover) .menu-icon { margin-right: 0; }
+    html.menu-mini .layout-menu:not(:hover) .app-brand { justify-content: center; padding-left: 0; padding-right: 0; }
+
+    /* Al pasar el mouse: se despliega por encima del contenido */
+    html.menu-mini .layout-menu:hover {
+        width: 16.25rem !important;
+        box-shadow: 0 .5rem 2rem rgba(67, 89, 113, .25);
+    }
+}

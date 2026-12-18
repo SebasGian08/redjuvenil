@@ -2,6 +2,18 @@
 
 @section('title', 'Personas')
 
+@push('styles')
+<style>
+    .tabla-personas { font-size: .875rem; }
+    .tabla-personas > :not(caption) > * > * { padding: .55rem .6rem; vertical-align: middle; }
+    .tabla-personas > :not(caption) > * > *:first-child { padding-left: 1.25rem; }
+    .tabla-personas thead th { font-size: .72rem; letter-spacing: .03em; white-space: nowrap; }
+    .tabla-personas td strong { line-height: 1.25; }
+    .tabla-personas .badge-celula { white-space: normal; text-align: left; line-height: 1.25; }
+    .tabla-personas .badge { font-size: .72rem; }
+</style>
+@endpush
+
 @section('content')
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <h4 class="fw-bold mb-0"><span class="text-muted fw-light">Congregación /</span> Personas</h4>
@@ -67,8 +79,9 @@
             </form>
         </div>
 
-        <div class="table-responsive text-nowrap">
-            <table class="table table-hover">
+        {{-- Tabla compacta: el texto largo baja de línea para que entren todas las columnas sin scroll horizontal --}}
+        <div class="table-responsive">
+            <table class="table table-hover tabla-personas">
                 <thead>
                     <tr>
                         <th>Nombre</th>
@@ -79,7 +92,7 @@
                         <th>Celular</th>
                         <th>Bautizado</th>
                         <th>Estado</th>
-                        <th class="text-end">Acciones</th>
+                        <th class="text-end"><span class="visually-hidden">Acciones</span></th>
                     </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
@@ -113,11 +126,11 @@
                                 @php($enCelulas = $p->cargosCelula->toBase()->map(fn ($r) => [$r->celula, $r->puesto])
                                     ->merge($p->celulasActuales->toBase()->reject(fn ($i) => $p->cargosCelula->contains('celula_id', $i->celula_id))->map(fn ($i) => [$i->celula, 'Integrante'])))
                                 @forelse ($enCelulas as [$cel, $puesto])
-                                    <div class="small text-nowrap">
+                                    <div class="small mb-1">
                                         @can('celulas.ver')
-                                            <a href="{{ route('celulas.show', $cel) }}" class="badge bg-label-info" title="{{ $cel->codigo }}">{{ $cel->nombre }}</a>
+                                            <a href="{{ route('celulas.show', $cel) }}" class="badge bg-label-info badge-celula" title="{{ $cel->codigo }}">{{ $cel->nombre }}</a>
                                         @else
-                                            <span class="badge bg-label-info" title="{{ $cel->codigo }}">{{ $cel->nombre }}</span>
+                                            <span class="badge bg-label-info badge-celula" title="{{ $cel->codigo }}">{{ $cel->nombre }}</span>
                                         @endcan
                                         <span class="text-muted">{{ $puesto }}</span>
                                     </div>
@@ -126,11 +139,11 @@
                                 @endforelse
                             </td>
                             <td class="text-center">{{ $p->edad ?? '—' }}</td>
-                            <td>{{ $p->celular ?: ($p->telefono ?: '—') }}</td>
+                            <td class="text-nowrap">{{ $p->celular ?: ($p->telefono ?: '—') }}</td>
                             <td>
                                 @if ($p->bautizado)
                                     <span class="badge bg-label-primary">Sí</span>
-                                    <small class="text-muted">{{ $p->fecha_bautismo?->format('d/m/Y') }}</small>
+                                    <small class="d-block text-muted">{{ $p->fecha_bautismo?->format('d/m/Y') }}</small>
                                 @else
                                     <span class="text-muted">No</span>
                                 @endif
@@ -142,7 +155,7 @@
                                     <span class="badge bg-label-secondary">Inactivo</span>
                                 @endif
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 @can('personas.editar')
                                     <a href="{{ route('personas.edit', $p) }}" class="btn btn-sm btn-icon btn-outline-primary" title="Editar">
                                         <i class="bx bx-edit-alt"></i>

@@ -26,6 +26,9 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/css/core.css') }}" class="template-customizer-core-css" />
     <link rel="stylesheet" href="{{ asset('assets/vendor/css/theme-default.css') }}" class="template-customizer-theme-css" />
     <link rel="stylesheet" href="{{ asset('assets/css/demo.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/menu-mini.css') }}" />
+    {{-- Menú contraído en PC: se aplica antes de pintar para evitar parpadeo --}}
+    <script>try { if (localStorage.getItem('menuMini') === '1') document.documentElement.classList.add('menu-mini'); } catch (e) {}</script>
 
     {{-- Vendors CSS --}}
     <link rel="stylesheet" href="{{ asset('assets/vendor/libs/perfect-scrollbar/perfect-scrollbar.css') }}" />
@@ -73,6 +76,21 @@
 
     {{-- Main JS --}}
     <script src="{{ asset('assets/js/main.js') }}"></script>
+
+    <script>
+        document.querySelectorAll('.btn-menu-mini').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var mini = document.documentElement.classList.toggle('menu-mini');
+                try { localStorage.setItem('menuMini', mini ? '1' : '0'); } catch (e) {}
+                btn.blur();
+                if (mini) { // que no quede desplegado por el hover tras el clic
+                    var menu = document.getElementById('layout-menu');
+                    menu.style.pointerEvents = 'none';
+                    setTimeout(function () { menu.style.pointerEvents = ''; }, 400);
+                }
+            });
+        });
+    </script>
 
     @stack('scripts')
 </body>
