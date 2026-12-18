@@ -115,9 +115,9 @@
                                 @forelse ($enCelulas as [$cel, $puesto])
                                     <div class="small text-nowrap">
                                         @can('celulas.ver')
-                                            <a href="{{ route('celulas.show', $cel) }}" class="badge bg-label-info" title="{{ $cel->nombre }}">{{ $cel->codigo }}</a>
+                                            <a href="{{ route('celulas.show', $cel) }}" class="badge bg-label-info" title="{{ $cel->codigo }}">{{ $cel->nombre }}</a>
                                         @else
-                                            <span class="badge bg-label-info" title="{{ $cel->nombre }}">{{ $cel->codigo }}</span>
+                                            <span class="badge bg-label-info" title="{{ $cel->codigo }}">{{ $cel->nombre }}</span>
                                         @endcan
                                         <span class="text-muted">{{ $puesto }}</span>
                                     </div>
