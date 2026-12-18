@@ -2,6 +2,13 @@
 
 @section('title', 'Inicio')
 
+@push('styles')
+<style>
+    .acceso-rapido { transition: transform .15s ease, box-shadow .15s ease; }
+    .acceso-rapido:hover { transform: translateY(-3px); box-shadow: 0 .5rem 1.25rem rgba(105, 108, 255, .18); }
+</style>
+@endpush
+
 @section('content')
     <div class="row">
         <div class="col-lg-8 mb-4">
@@ -54,6 +61,34 @@
             </div>
         </div>
     </div>
+
+    {{-- Accesos rápidos --}}
+    @php($accesos = collect([
+        ['Personas', 'Registrar y buscar personas', 'bx-user-check', 'primary', 'personas.index', 'personas.ver'],
+        ['Seguimiento', 'Llamadas, visitas y encuentros', 'bx-message-square-check', 'success', 'seguimiento.index', 'seguimientos.ver'],
+        ['Células', 'Tutores, timoteos e integrantes', 'bx-group', 'info', 'celulas.index', 'celulas.ver'],
+    ])->filter(fn ($a) => auth()->user()->can($a[5])))
+    @if ($accesos->isNotEmpty())
+        <h6 class="text-muted text-uppercase small fw-semibold mb-2">Accesos rápidos</h6>
+        <div class="row g-3 mb-4">
+            @foreach ($accesos as [$titulo, $texto, $icono, $color, $ruta])
+                <div class="col-md-4">
+                    <a href="{{ route($ruta) }}" class="card acceso-rapido h-100 text-body">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="avatar avatar-lg flex-shrink-0">
+                                <span class="avatar-initial rounded bg-label-{{ $color }}"><i class="bx {{ $icono }} bx-md"></i></span>
+                            </div>
+                            <div class="flex-grow-1">
+                                <h5 class="mb-0">{{ $titulo }}</h5>
+                                <small class="text-muted">{{ $texto }}</small>
+                            </div>
+                            <i class="bx bx-chevron-right fs-3 text-muted"></i>
+                        </div>
+                    </a>
+                </div>
+            @endforeach
+        </div>
+    @endif
 
     <div class="row">
         @foreach ([

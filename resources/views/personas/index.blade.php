@@ -74,6 +74,7 @@
                         <th>Nombre</th>
                         <th>Tipo</th>
                         <th>Ministerio</th>
+                        <th>Célula</th>
                         <th class="text-center">Edad</th>
                         <th>Celular</th>
                         <th>Bautizado</th>
@@ -106,6 +107,22 @@
                                     <span class="badge bg-label-primary">{{ $m->nombre }}</span>
                                 @empty
                                     <span class="text-muted">—</span>
+                                @endforelse
+                            </td>
+                            <td>
+                                @php($enCelulas = $p->cargosCelula->map(fn ($r) => [$r->celula, $r->puesto])
+                                    ->merge($p->celulasActuales->reject(fn ($i) => $p->cargosCelula->contains('celula_id', $i->celula_id))->map(fn ($i) => [$i->celula, 'Integrante'])))
+                                @forelse ($enCelulas as [$cel, $puesto])
+                                    <div class="small text-nowrap">
+                                        @can('celulas.ver')
+                                            <a href="{{ route('celulas.show', $cel) }}" class="badge bg-label-info" title="{{ $cel->nombre }}">{{ $cel->codigo }}</a>
+                                        @else
+                                            <span class="badge bg-label-info" title="{{ $cel->nombre }}">{{ $cel->codigo }}</span>
+                                        @endcan
+                                        <span class="text-muted">{{ $puesto }}</span>
+                                    </div>
+                                @empty
+                                    <span class="badge bg-label-warning">Sin célula</span>
                                 @endforelse
                             </td>
                             <td class="text-center">{{ $p->edad ?? '—' }}</td>
@@ -145,7 +162,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-4">No se encontraron personas.</td>
+                            <td colspan="9" class="text-center text-muted py-4">No se encontraron personas.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -30,7 +30,7 @@ class PersonaController extends Controller
         $ministerioId = (string) $request->query('ministerio');
 
         $personas = Persona::query()
-            ->with(['tipo', 'usuario', 'ministeriosActivos'])
+            ->with(['tipo', 'usuario', 'ministeriosActivos', 'celulasActuales.celula', 'cargosCelula.celula'])
             ->when($q !== '', fn ($query) => $query->where(function ($w) use ($q) {
                 $w->where(DB::raw("CONCAT_WS(' ', nombres, apellido_paterno, apellido_materno)"), 'like', "%{$q}%")
                   ->orWhere('celular', 'like', "%{$q}%")

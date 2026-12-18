@@ -134,6 +134,11 @@
                                 {{-- Tabla Rol | Nombre --}}
                                 <table class="gc-tabla">
                                     <thead>
+                                        @forelse ($resp->where('cargo', 'SUPERVISOR') as $r)
+                                            <tr class="r-supervisor"><td class="rol">Supervisor</td><td class="nombre">{{ $r->persona?->nombre_completo }}</td></tr>
+                                        @empty
+                                            <tr class="r-supervisor"><td class="rol">Supervisor</td><td class="nombre vacio">Sin asignar</td></tr>
+                                        @endforelse
                                         <tr><th colspan="2">{{ $celula->codigo }}</th></tr>
                                     </thead>
                                     <tbody>
@@ -147,7 +152,7 @@
                                 </table>
 
                                 <div class="mt-auto pt-2 text-end">
-                                    <small class="text-muted">{{ $celula->integrantes_activos_count }} integrante(s)</small>
+                                    <small class="text-muted" title="Tutores, timoteos, servidores y asistentes">{{ $filas->count() }} en total</small>
                                 </div>
                             </div>
                             <div class="card-footer border-top py-2 d-flex justify-content-between">
@@ -201,6 +206,7 @@
                             <th>Código</th>
                             <th>Nombre</th>
                             <th>Ministerio</th>
+                            <th>Supervisor</th>
                             <th>Tutores</th>
                             <th>Timoneos</th>
                             <th class="text-center">Integrantes</th>
@@ -215,7 +221,7 @@
                                 <td><a href="{{ route('celulas.show', $celula) }}"><span class="badge bg-label-primary">{{ $celula->codigo }}</span></a></td>
                                 <td><a href="{{ route('celulas.show', $celula) }}" class="text-body fw-semibold">{{ $celula->nombre }}</a></td>
                                 <td>{{ $celula->ministerio?->nombre }}</td>
-                                @foreach (['LIDER', 'TIMONEO'] as $cargo)
+                                @foreach (['SUPERVISOR', 'LIDER', 'TIMONEO'] as $cargo)
                                     <td class="small">
                                         @forelse ($resp->where('cargo', $cargo) as $r)
                                             <div>{{ $r->persona?->nombre_completo }}</div>
@@ -255,7 +261,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-muted py-4">No se encontraron células.</td>
+                                <td colspan="9" class="text-center text-muted py-4">No se encontraron células.</td>
                             </tr>
                         @endforelse
                     </tbody>

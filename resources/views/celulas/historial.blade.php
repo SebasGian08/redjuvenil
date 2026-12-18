@@ -94,7 +94,7 @@
                                         {{ $h->celula?->nombre }}
                                     @endif
                                 </td>
-                                <td><span class="badge bg-label-{{ $h->cargo === 'LIDER' ? 'primary' : 'info' }}">{{ \App\Models\Celula::CARGOS[$h->cargo][0] ?? $h->cargo }}</span></td>
+                                <td><span class="badge bg-label-{{ ['SUPERVISOR' => 'warning', 'LIDER' => 'primary', 'TIMONEO' => 'info'][$h->cargo] ?? 'secondary' }}">{{ \App\Models\Celula::CARGOS[$h->cargo][0] ?? $h->cargo }}</span></td>
                                 <td><strong>{{ $h->persona?->nombre_completo }}</strong></td>
                                 <td>{{ $h->fecha_inicio?->format('d/m/Y') }}</td>
                                 <td>{{ $h->fecha_fin?->format('d/m/Y') }}</td>

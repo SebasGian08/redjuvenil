@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -60,6 +61,22 @@ class Persona extends Model
         return $this->ministerios()
             ->wherePivot('estado', 1)
             ->wherePivotNull('fecha_fin');
+    }
+
+    /** Células donde es integrante actualmente (sin contar células eliminadas). */
+    public function celulasActuales(): HasMany
+    {
+        return $this->hasMany(CelulaIntegrante::class, 'persona_id')
+            ->where('estado', 1)->whereNull('fecha_fin')
+            ->whereHas('celula', fn ($c) => $c->withoutTrashed());
+    }
+
+    /** Cargos actuales en células: supervisor, tutor o timoneo. */
+    public function cargosCelula(): HasMany
+    {
+        return $this->hasMany(CelulaResponsable::class, 'persona_id')
+            ->where('estado', 1)->whereNull('fecha_fin')
+            ->whereHas('celula', fn ($c) => $c->withoutTrashed());
     }
 
     public function usuario(): HasOne

@@ -15,6 +15,7 @@ class Celula extends Model
 
     /** Cargos de responsables (cantidad libre por célula): clave => [singular, plural] */
     public const CARGOS = [
+        'SUPERVISOR' => ['Supervisor', 'Supervisores'],
         'LIDER' => ['Tutor', 'Tutores'], // en la base se guarda como LIDER
         'TIMONEO' => ['Timoneo', 'Timoneos'],
     ];
@@ -52,7 +53,7 @@ class Celula extends Model
         return $this->hasMany(CelulaResponsable::class, 'celula_id');
     }
 
-    /** Tutores y timoneos actuales. */
+    /** Supervisores, tutores y timoneos actuales. */
     public function responsablesActivos(): HasMany
     {
         return $this->responsables()->where('estado', 1)->whereNull('fecha_fin');

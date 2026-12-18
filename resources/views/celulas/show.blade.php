@@ -12,11 +12,16 @@
             <span class="text-muted fw-light">Congregación / <a href="{{ route('celulas.index') }}">Células</a> /</span>
             {{ $celula->nombre }}
         </h4>
-        @if ($puedeEditar)
-            <a href="{{ route('celulas.edit', $celula) }}" class="btn btn-outline-primary">
-                <i class="bx bx-edit-alt me-1"></i> Editar célula
+        <div class="d-flex gap-2">
+            <a href="{{ route('celulas.index') }}" class="btn btn-outline-secondary">
+                <i class="bx bx-arrow-back me-1"></i> Regresar al listado
             </a>
-        @endif
+            @if ($puedeEditar)
+                <a href="{{ route('celulas.edit', $celula) }}" class="btn btn-outline-primary">
+                    <i class="bx bx-edit-alt me-1"></i> Editar célula
+                </a>
+            @endif
+        </div>
     </div>
 
     {{-- Resumen --}}
@@ -46,18 +51,18 @@
                 <strong class="fs-5">{{ $integrantes->count() }}</strong>
             </div>
             <div>
-                <small class="text-muted d-block">Tutores / Timoneos</small>
-                <strong class="fs-5">{{ count($responsables['LIDER']) }} / {{ count($responsables['TIMONEO']) }}</strong>
+                <small class="text-muted d-block">Supervisores / Tutores / Timoneos</small>
+                <strong class="fs-5">{{ count($responsables['SUPERVISOR']) }} / {{ count($responsables['LIDER']) }} / {{ count($responsables['TIMONEO']) }}</strong>
             </div>
         </div>
     </div>
 
-    {{-- Tutores y timoneos (cantidad libre) --}}
+    {{-- Supervisores, tutores y timoneos (cantidad libre) --}}
     <div class="row">
         @foreach (\App\Models\Celula::CARGOS as $cargo => [$singular, $plural])
             @php($lista = $responsables[$cargo])
-            @php($color = $cargo === 'LIDER' ? 'primary' : 'info')
-            <div class="col-lg-6 mb-4">
+            @php($color = ['SUPERVISOR' => 'warning', 'LIDER' => 'primary', 'TIMONEO' => 'info'][$cargo] ?? 'secondary')
+            <div class="col-lg-4 mb-4">
                 <div class="card h-100">
                     <div class="card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0">{{ $plural }} <span class="badge bg-label-{{ $color }}">{{ $lista->count() }}</span></h5>
