@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="{{ asset('assets/vendor/css/theme-default.css') }}" class="template-customizer-theme-css" />
     <link rel="stylesheet" href="{{ asset('assets/css/demo.css') }}" />
     <link rel="stylesheet" href="{{ asset('assets/css/menu-mini.css') }}" />
+    <link rel="stylesheet" href="{{ asset('assets/css/select-buscador.css') }}" />
     {{-- Menú contraído en PC: se aplica antes de pintar para evitar parpadeo --}}
     <script>try { if (localStorage.getItem('menuMini') === '1') document.documentElement.classList.add('menu-mini'); } catch (e) {}</script>
 
@@ -76,6 +77,7 @@
 
     {{-- Main JS --}}
     <script src="{{ asset('assets/js/main.js') }}"></script>
+    <script src="{{ asset('assets/js/select-buscador.js') }}"></script>
 
     <script>
         document.querySelectorAll('.btn-menu-mini').forEach(function (btn) {

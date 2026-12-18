@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ministerio;
 use App\Models\Persona;
 use App\Models\TipoPersona;
+use App\Services\ExportadorPersonas;
 use App\Services\GestionMinisterios;
 use App\Services\ImportadorPersonas;
 use Illuminate\Http\Request;
@@ -15,7 +16,7 @@ class PersonaController extends Controller
 {
     public function __construct(private GestionMinisterios $ministeriosServicio)
     {
-        $this->middleware('can:personas.ver')->only('index');
+        $this->middleware('can:personas.ver')->only('index', 'exportar');
         $this->middleware('can:personas.crear')->only('create', 'store', 'importarRevisar', 'importar');
         $this->middleware('can:personas.editar')->only('edit', 'update');
         $this->middleware('can:personas.eliminar')->only('destroy');
@@ -56,9 +57,37 @@ class PersonaController extends Controller
             'ministerioId' => $ministerioId,
             'ministerios' => Ministerio::orderBy('nombre')->get(),
             'tipos' => TipoPersona::orderBy('nombre')->get(),
+            'celulasExport' => \App\Models\Celula::orderBy('codigo')->get(['id', 'codigo', 'nombre']),
             'columnasImport' => ImportadorPersonas::COLUMNAS,
             'maxFilasImport' => ImportadorPersonas::MAX_FILAS,
         ]);
+    }
+
+    /** Datos del reporte Excel (el navegador arma el archivo). */
+    public function exportar(Request $request, ExportadorPersonas $exportador)
+    {
+        $f = $request->validate([
+            'q' => ['nullable', 'string', 'max:100'],
+            'tipo' => ['nullable', 'array'],
+            'tipo.*' => ['integer'],
+            'ministerio' => ['nullable', 'string', 'max:10'],
+            'celula' => ['nullable', 'string', 'max:10'],
+            'rol' => ['nullable', Rule::in(['SUPERVISOR', 'LIDER', 'TIMONEO', 'INTEGRANTE'])],
+            'sexo' => ['nullable', Rule::in(['M', 'F', 'OTRO'])],
+            'estado' => ['nullable', Rule::in(['0', '1'])],
+            'bautizado' => ['nullable', Rule::in(['0', '1'])],
+            'edad_desde' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'edad_hasta' => ['nullable', 'integer', 'min:0', 'max:120'],
+            'mes_cumple' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'orden' => ['nullable', Rule::in(array_keys(ExportadorPersonas::ORDENES))],
+            'separar' => ['nullable', Rule::in(array_keys(ExportadorPersonas::SEPARAR))],
+            'columnas' => ['required', 'array', 'min:1'],
+            'columnas.*' => [Rule::in(array_keys(ExportadorPersonas::COLUMNAS))],
+        ], [
+            'columnas.required' => 'Elige al menos una columna.',
+        ]);
+
+        return response()->json($exportador->generar($f, array_values(array_unique($f['columnas']))));
     }
 
     public function create()

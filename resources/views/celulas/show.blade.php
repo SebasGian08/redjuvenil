@@ -181,8 +181,8 @@
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Persona <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control mb-2" placeholder="Escribe para filtrar..." data-filtrar="#agregar-persona">
-                        <select name="persona_id" id="agregar-persona" class="form-select" size="8" required>
+                        <select name="persona_id" id="agregar-persona" class="form-select" required data-buscador data-placeholder="Buscar persona...">
+                            <option value=""></option>
                             @foreach ($personasMinisterio as $p)
                                 @continue(in_array($p->id, $idsIntegrantes))
                                 @php($otra = $celulaDePersona[$p->id] ?? null)
@@ -233,8 +233,8 @@
                     <div class="alert alert-warning small d-none" data-campo="aviso-actual"></div>
                     <div class="mb-3">
                         <label class="form-label">Persona <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control mb-2" placeholder="Escribe para filtrar..." data-filtrar="#responsable-persona">
-                        <select name="persona_id" id="responsable-persona" class="form-select" size="8" required>
+                        <select name="persona_id" id="responsable-persona" class="form-select" required data-buscador data-placeholder="Buscar persona...">
+                            <option value=""></option>
                             @foreach ($personas as $p)
                                 <option value="{{ $p->id }}">{{ $p->nombre_completo }}</option>
                             @endforeach
@@ -379,15 +379,12 @@
             });
         });
 
-        // Filtro de texto para las listas de personas.
-        document.querySelectorAll('[data-filtrar]').forEach(function (input) {
-            var select = document.querySelector(input.dataset.filtrar);
-            input.addEventListener('input', function () {
-                var t = input.value.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-                Array.from(select.options).forEach(function (o) {
-                    var texto = o.text.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-                    o.hidden = t !== '' && texto.indexOf(t) === -1;
-                });
+        // Cada vez que se abre un modal con buscador, empieza sin persona elegida.
+        ['modalAgregar', 'modalResponsable'].forEach(function (id) {
+            document.getElementById(id).addEventListener('show.bs.modal', function () {
+                var sel = this.querySelector('select[data-buscador]');
+                sel.value = '';
+                sel.dispatchEvent(new Event('change'));
             });
         });
 

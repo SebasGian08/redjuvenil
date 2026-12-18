@@ -1,0 +1,19 @@
+/* Select con buscador (ver assets/js/select-buscador.js) */
+.sel-buscador { position: relative; }
+.sel-buscador-original {
+    position: absolute !important; width: 1px !important; height: 1px !important;
+    opacity: 0; pointer-events: none; bottom: 0; left: 50%;
+}
+.sel-buscador-boton { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.sel-buscador.is-invalid .sel-buscador-boton { border-color: #ff3e1d; }
+.sel-buscador-panel {
+    display: none; position: absolute; z-index: 1060; left: 0; right: 0; top: calc(100% + 4px);
+    background: #fff; border: 1px solid #d9dee3; border-radius: .375rem;
+    box-shadow: 0 .25rem 1rem rgba(161, 172, 184, .45);
+}
+.sel-buscador.abierto .sel-buscador-panel { display: block; }
+.sel-buscador-lista { max-height: 15rem; overflow-y: auto; padding: .25rem 0; }
+.sel-buscador-lista li { padding: .45rem .875rem; cursor: pointer; color: #697a8d; }
+.sel-buscador-lista li.activo { background: rgba(105, 108, 255, .08); color: #696cff; }
+.sel-buscador-lista li.elegido { font-weight: 600; }
+.sel-buscador-lista li.sin-resultados { cursor: default; color: #a1acb8; font-style: italic; }
