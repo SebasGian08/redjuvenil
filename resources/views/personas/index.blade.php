@@ -110,8 +110,8 @@
                                 @endforelse
                             </td>
                             <td>
-                                @php($enCelulas = $p->cargosCelula->map(fn ($r) => [$r->celula, $r->puesto])
-                                    ->merge($p->celulasActuales->reject(fn ($i) => $p->cargosCelula->contains('celula_id', $i->celula_id))->map(fn ($i) => [$i->celula, 'Integrante'])))
+                                @php($enCelulas = $p->cargosCelula->toBase()->map(fn ($r) => [$r->celula, $r->puesto])
+                                    ->merge($p->celulasActuales->toBase()->reject(fn ($i) => $p->cargosCelula->contains('celula_id', $i->celula_id))->map(fn ($i) => [$i->celula, 'Integrante'])))
                                 @forelse ($enCelulas as [$cel, $puesto])
                                     <div class="small text-nowrap">
                                         @can('celulas.ver')
