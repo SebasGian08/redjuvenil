@@ -25,6 +25,7 @@ class CatalogosSeeder extends Seeder
     public const TIPOS_PERSONA = [
         ['MIEMBRO', 'Miembro de la congregación'],
         ['VISITANTE', 'Persona visitante'],
+        ['BAUTIZADO', 'Persona bautizada (se asigna automáticamente)'],
         ['TUTOR', 'Persona con función de liderazgo'],
         ['SERVIDOR', 'Persona que sirve en la iglesia'],
         ['SUPERVISOR', 'Encargado de supervisar a los tutores'],

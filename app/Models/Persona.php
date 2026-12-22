@@ -43,6 +43,35 @@ class Persona extends Model
         'estado' => 'integer',
     ];
 
+    protected static function booted(): void
+    {
+        static::saving(fn (Persona $persona) => $persona->ajustarTipoBautizado());
+    }
+
+    /**
+     * Bautizado => tipo BAUTIZADO, y al revés si se desmarca.
+     * Quien tiene una función (tutor, timoteo, servidor, etc.) conserva su tipo.
+     */
+    private function ajustarTipoBautizado(): void
+    {
+        $tipos = TipoPersona::where('estado', 1)
+            ->whereIn('nombre', [TipoPersona::BAUTIZADO, ...TipoPersona::BASE])
+            ->pluck('id', 'nombre');
+        $idBautizado = $tipos->get(TipoPersona::BAUTIZADO);
+
+        if (! $idBautizado) {
+            return;
+        }
+
+        $idsBase = $tipos->only(TipoPersona::BASE);
+
+        if ($this->bautizado && $idsBase->contains($this->tipo_persona_id)) {
+            $this->tipo_persona_id = $idBautizado;
+        } elseif (! $this->bautizado && (int) $this->tipo_persona_id === $idBautizado) {
+            $this->tipo_persona_id = $tipos->get('ASISTENTE') ?? $tipos->get('MIEMBRO') ?? $idBautizado;
+        }
+    }
+
     public function tipo(): BelongsTo
     {
         return $this->belongsTo(TipoPersona::class, 'tipo_persona_id');

@@ -72,12 +72,13 @@
                                 <select id="tipo_persona_id" name="tipo_persona_id" class="form-select @error('tipo_persona_id') is-invalid @enderror" required>
                                     <option value="">— Seleccionar —</option>
                                     @foreach ($tipos as $tipo)
-                                        <option value="{{ $tipo->id }}" @selected(old('tipo_persona_id', $persona->tipo_persona_id) == $tipo->id)>
+                                        <option value="{{ $tipo->id }}" data-tipo="{{ $tipo->nombre }}" @selected(old('tipo_persona_id', $persona->tipo_persona_id) == $tipo->id)>
                                             {{ $tipo->nombre }}{{ $tipo->estado ? '' : ' (inactivo)' }}
                                         </option>
                                     @endforeach
                                 </select>
                                 @error('tipo_persona_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                                <div class="form-text">Si está bautizado(a) pasa a BAUTIZADO, salvo que tenga una función (tutor, timoteo, servidor...).</div>
                             </div>
                         </div>
 
@@ -217,7 +218,33 @@
             var si = document.getElementById('bautizado-si').checked;
             document.getElementById('bloque-fecha-bautismo').classList.toggle('d-none', !si);
             if (!si) document.getElementById('fecha_bautismo').value = '';
+            ajustarTipo(si);
         });
+    });
+
+    // Bautizado <-> tipo BAUTIZADO (el servidor aplica la misma regla al guardar)
+    var TIPOS_BASE = @json(\App\Models\TipoPersona::BASE);
+    var TIPO_BAUTIZADO = @json(\App\Models\TipoPersona::BAUTIZADO);
+    var selTipo = document.getElementById('tipo_persona_id');
+
+    function ajustarTipo(bautizado) {
+        var opcion = function (nombre) { return selTipo.querySelector('option[data-tipo="' + nombre + '"]'); };
+        var actual = selTipo.selectedOptions[0] ? selTipo.selectedOptions[0].dataset.tipo : undefined;
+        var nueva = null;
+        if (bautizado && (!actual || TIPOS_BASE.indexOf(actual) !== -1)) nueva = opcion(TIPO_BAUTIZADO);
+        if (!bautizado && actual === TIPO_BAUTIZADO) nueva = opcion('ASISTENTE') || opcion('MIEMBRO');
+        if (nueva) selTipo.value = nueva.value;
+    }
+
+    // Al elegir el tipo: BAUTIZADO marca "Sí"; un tipo base en alguien bautizado vuelve a BAUTIZADO
+    selTipo.addEventListener('change', function () {
+        var si = document.getElementById('bautizado-si');
+        if (selTipo.selectedOptions[0].dataset.tipo === TIPO_BAUTIZADO && !si.checked) {
+            si.checked = true;
+            si.dispatchEvent(new Event('change'));
+        } else if (si.checked && selTipo.value) {
+            ajustarTipo(true);
+        }
     });
 </script>
 <script>

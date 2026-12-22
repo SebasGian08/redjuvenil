@@ -25,6 +25,9 @@
     .gc-tabla tr.r-asistente td { background: #b4c6e7; }
     .gc-tabla tr.r-asistente-f td { background: #f4d7ef; }
     .gc-tabla td.vacio { color: #a1acb8; font-style: italic; }
+    /* Enlace al final del listado */
+    .btn-anadir-persona { align-self: flex-start; border: 0; background: transparent; color: #696cff; font-size: .82rem; font-weight: 600; padding: .45rem .5rem; }
+    .btn-anadir-persona:hover, .btn-anadir-persona:focus-visible { text-decoration: underline; }
     /* Quitar fila y arrastrar para trasladar */
     .gc-tabla .btn-quitar-fila { border: 0; background: transparent; color: #ff3e1d; padding: 0 .15rem; line-height: 1; border-radius: .25rem; opacity: .35; flex-shrink: 0; }
     .gc-tabla tr:hover .btn-quitar-fila { opacity: 1; }
@@ -107,7 +110,7 @@
         @if ($puedeMover && $celulas->isNotEmpty())
             <div class="alert alert-info py-2 small d-flex align-items-center gap-2">
                 <i class="bx bx-move"></i>
-                <span>Arrastra a un servidor o asistente sobre otra célula para trasladarlo. Con la <i class="bx bx-x"></i> lo retiras de la célula.</span>
+                <span>Arrastra a un servidor, bautizado o asistente sobre otra célula para trasladarlo. Con la <i class="bx bx-x"></i> lo retiras de la célula.</span>
             </div>
         @endif
         {{-- ===================== VISTA TARJETAS ===================== --}}
@@ -134,7 +137,7 @@
                         ->merge($resp->where('cargo', 'LIDER')->map($filaResp('Tutor', 'tutor')))
                         ->merge($resp->where('cargo', 'TIMONEO')->map($filaResp('Timoteo', 'timoteo')))
                         ->merge($miembros->filter($esServidor)->map($filaInt('Servidor', 'servidor')))
-                        ->merge($miembros->reject($esServidor)->sortBy(fn ($i) => ($i->persona?->sexo === 'F' ? '1' : '0') . $i->persona?->nombre_completo)->map($filaInt('Asistente', fn ($i) => $i->persona?->sexo === 'F' ? 'asistente-f' : 'asistente'))))
+                        ->merge($miembros->reject($esServidor)->sortBy(fn ($i) => ($i->persona?->sexo === 'F' ? '1' : '0') . ($i->persona?->bautizado ? '0' : '1') . $i->persona?->nombre_completo)->map(fn ($i) => $filaInt($i->persona?->bautizado ? 'Bautizado' : 'Asistente', fn ($i) => $i->persona?->sexo === 'F' ? 'asistente-f' : 'asistente')($i))))
                     <div class="col-sm-6 col-lg-4 col-xxl-3">
                         <div class="card h-100 celula-card {{ $celula->estado ? '' : 'opacity-75' }}"
                              @if ($celula->estado) data-destino="{{ $celula->id }}" data-destino-nombre="{{ $celula->nombre }}" @endif>
@@ -199,8 +202,17 @@
                                     </tbody>
                                 </table>
 
+                                @if ($puedeMover && $celula->estado)
+                                    <button type="button" class="btn-anadir-persona"
+                                            data-accion="{{ route('celulas.integrantes.agregar', $celula) }}"
+                                            data-celula="{{ $celula->id }}" data-celula-nombre="{{ $celula->nombre }}"
+                                            data-ministerio="{{ $celula->ministerio_id }}" data-ministerio-nombre="{{ $celula->ministerio?->nombre }}">
+                                        Añadir persona +
+                                    </button>
+                                @endif
+
                                 <div class="mt-auto pt-2 text-end">
-                                    <small class="text-muted" title="Tutores, timoteos, servidores y asistentes">{{ $filas->count() }} en total</small>
+                                    <small class="text-muted" title="Tutores, timoteos, servidores, bautizados y asistentes">{{ $filas->count() }} en total</small>
                                 </div>
                             </div>
                             <div class="card-footer border-top py-2 d-flex justify-content-between">
@@ -358,6 +370,81 @@
                 </form>
             </div>
         </div>
+
+        {{-- Modal: añadir persona a la célula de la tarjeta --}}
+        <div class="modal fade" id="modalAnadir" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form method="POST" class="modal-content" id="form-anadir">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Añadir persona a <span data-anadir="celula"></span></h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Persona <span class="text-danger">*</span></label>
+                            <select name="persona_id" class="form-select" required data-buscador data-placeholder="Buscar persona...">
+                                <option value=""></option>
+                            </select>
+                            <div class="form-text text-warning" data-anadir="aviso"></div>
+                            <div class="form-text">Solo aparecen personas del ministerio <strong data-anadir="ministerio"></strong> que aún no están en esta célula.</div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-5 mb-3">
+                                <label class="form-label">Fecha de ingreso <span class="text-danger">*</span></label>
+                                <input type="date" name="fecha" class="form-control" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}" required>
+                            </div>
+                            <div class="col-md-7 mb-3">
+                                <label class="form-label">Observaciones</label>
+                                <input type="text" name="observaciones" class="form-control" maxlength="250">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Añadir</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <script>
+        (function () {
+            var PERSONAS = @json($personasAgregar);
+            var modalEl = document.getElementById('modalAnadir');
+            var modal = new bootstrap.Modal(modalEl);
+            var form = document.getElementById('form-anadir');
+            var select = form.persona_id;
+            var campo = function (n) { return modalEl.querySelector('[data-anadir="' + n + '"]'); };
+
+            document.querySelectorAll('.btn-anadir-persona').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    var d = btn.dataset, celula = Number(d.celula), ministerio = Number(d.ministerio);
+                    form.action = d.accion;
+                    form.observaciones.value = '';
+                    campo('celula').textContent = d.celulaNombre;
+                    campo('ministerio').textContent = d.ministerioNombre;
+
+                    // Personas del ministerio que aún no están en esta célula
+                    select.length = 1;
+                    PERSONAS.forEach(function (p) {
+                        if (p.ministerios.indexOf(ministerio) === -1 || p.celula_id === celula || p.cargos.indexOf(celula) !== -1) return;
+                        var o = new Option(p.nombre + (p.celula ? ' — en ' + p.celula : ''), p.id);
+                        o.dataset.otra = p.celula || '';
+                        select.add(o);
+                    });
+                    select.value = '';
+                    select.dispatchEvent(new Event('change'));
+                    modal.show();
+                });
+            });
+
+            select.addEventListener('change', function () {
+                var o = select.selectedOptions[0], otra = o ? o.dataset.otra : '';
+                campo('aviso').textContent = otra ? '⚠ Está en la célula ' + otra + '. Se registrará como traslado a esta célula.' : '';
+            });
+        })();
+        </script>
 
         <script>
         (function () {

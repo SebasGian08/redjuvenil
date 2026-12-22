@@ -72,7 +72,35 @@ class CelulaController extends Controller
             'estado' => $estado,
             'integrantes' => $integrantes,
             'ministerios' => Ministerio::orderBy('nombre')->get(),
+            'personasAgregar' => $vista === 'tarjetas' && $request->user()->can('celulas.editar')
+                ? $this->personasParaAgregar()
+                : [],
         ]);
+    }
+
+    /** Personas activas para "Añadir persona" en las tarjetas: con sus ministerios, su célula actual y las células donde tienen cargo. */
+    private function personasParaAgregar(): array
+    {
+        return Persona::query()
+            ->where('estado', 1)
+            ->has('ministeriosActivos')
+            ->with(['ministeriosActivos', 'celulasActuales.celula', 'cargosCelula'])
+            ->orderBy('nombres')->orderBy('apellido_paterno')
+            ->get()
+            ->map(function (Persona $p) {
+                $celula = $p->celulasActuales->first()?->celula;
+
+                return [
+                    'id' => $p->id,
+                    'nombre' => $p->nombre_completo,
+                    'ministerios' => $p->ministeriosActivos->pluck('id')->all(),
+                    'celula_id' => $celula?->id,
+                    'celula' => $celula?->nombre,
+                    'cargos' => $p->cargosCelula->pluck('celula_id')->all(),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function create()

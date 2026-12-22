@@ -222,6 +222,10 @@ class ImportadorPersonas
         if ($fechas['fecha_bautismo']) {
             $bautizado = 1;
         }
+        // Tipo BAUTIZADO sin indicar la columna Bautizado: está bautizado
+        if ($bautizadoTexto === null && $tipoTexto !== null && mb_strtoupper($tipoTexto) === TipoPersona::BAUTIZADO) {
+            $bautizado = 1;
+        }
 
         $datos = [
             'tipo_persona_id' => $tipoId,
