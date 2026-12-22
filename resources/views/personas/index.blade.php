@@ -11,6 +11,13 @@
     .tabla-personas td strong { line-height: 1.25; }
     .tabla-personas .badge-celula { white-space: normal; text-align: left; line-height: 1.25; }
     .tabla-personas .badge { font-size: .72rem; }
+    /* Edición rápida */
+    .celda-editable { cursor: pointer; }
+    .celda-editable:hover, .celda-editable:focus-visible { box-shadow: inset 0 0 0 1px #696cff; border-radius: .25rem; outline: 0; }
+    .celda-editable.editando { box-shadow: none; min-width: 8.5rem; }
+    .celda-editable.guardando { opacity: .45; pointer-events: none; }
+    .aviso-rapido { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 1100; max-width: 22rem; padding: .65rem 1rem; border-radius: .375rem; color: #fff; opacity: 0; visibility: hidden; transition: opacity .2s; }
+    .aviso-rapido.visible { opacity: 1; visibility: visible; }
 </style>
 @endpush
 
@@ -99,8 +106,9 @@
                     </tr>
                 </thead>
                 <tbody class="table-border-bottom-0">
+                    @php($editable = auth()->user()->can('personas.editar') ? 'celda-editable' : '')
                     @forelse ($personas as $p)
-                        <tr>
+                        <tr data-url-rapida="{{ route('personas.rapido', $p) }}">
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="avatar avatar-sm me-2">
@@ -117,7 +125,9 @@
                                     </div>
                                 </div>
                             </td>
-                            <td><span class="badge bg-label-secondary">{{ $p->tipo?->nombre }}</span></td>
+                            <td class="{{ $editable }}" @if ($editable) tabindex="0" role="button" title="Clic para editar" data-campo="tipo_persona_id" data-titulo="Tipo de persona" data-valor="{{ $p->tipo_persona_id }}" @endif>
+                                @include('personas.partials.celda', ['campo' => 'tipo_persona_id'])
+                            </td>
                             <td>
                                 @forelse ($p->ministeriosActivos as $m)
                                     <span class="badge bg-label-primary">{{ $m->nombre }}</span>
@@ -141,22 +151,17 @@
                                     <span class="badge bg-label-warning">Sin célula</span>
                                 @endforelse
                             </td>
-                            <td class="text-center">{{ $p->edad ?? '—' }}</td>
-                            <td class="text-nowrap">{{ $p->celular ?: ($p->telefono ?: '—') }}</td>
-                            <td>
-                                @if ($p->bautizado)
-                                    <span class="badge bg-label-primary">Sí</span>
-                                    <small class="d-block text-muted">{{ $p->fecha_bautismo?->format('d/m/Y') }}</small>
-                                @else
-                                    <span class="text-muted">No</span>
-                                @endif
+                            <td class="text-center {{ $editable }}" @if ($editable) tabindex="0" role="button" title="Clic para editar" data-campo="fecha_nacimiento" data-titulo="Fecha de nacimiento" data-valor="{{ $p->fecha_nacimiento?->format('Y-m-d') }}" @endif>
+                                @include('personas.partials.celda', ['campo' => 'fecha_nacimiento'])
                             </td>
-                            <td>
-                                @if ($p->estado)
-                                    <span class="badge bg-label-success">Activo</span>
-                                @else
-                                    <span class="badge bg-label-secondary">Inactivo</span>
-                                @endif
+                            <td class="text-nowrap {{ $editable }}" @if ($editable) tabindex="0" role="button" title="Clic para editar" data-campo="celular" data-titulo="Celular" data-valor="{{ $p->celular }}" @endif>
+                                @include('personas.partials.celda', ['campo' => 'celular'])
+                            </td>
+                            <td class="{{ $editable }}" @if ($editable) tabindex="0" role="button" title="Clic para editar" data-campo="bautizado" data-titulo="Bautizado" data-valor="{{ (int) $p->bautizado }}" data-fecha-bautismo="{{ $p->fecha_bautismo?->format('d/m/Y') }}" @endif>
+                                @include('personas.partials.celda', ['campo' => 'bautizado'])
+                            </td>
+                            <td class="{{ $editable }}" @if ($editable) tabindex="0" role="button" title="Clic para editar" data-campo="estado" data-titulo="Estado" data-valor="{{ (int) $p->estado }}" @endif>
+                                @include('personas.partials.celda', ['campo' => 'estado'])
                             </td>
                             <td class="text-end text-nowrap">
                                 @can('personas.editar')
@@ -186,7 +191,7 @@
         </div>
 
         <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <small class="text-muted">{{ $personas->total() }} persona(s)</small>
+            <small class="text-muted">{{ $personas->total() }} persona(s)@if ($editable) · Haz clic en tipo, edad, celular, bautizado o estado para editarlos @endif</small>
             @if ($personas->hasPages())
                 {{ $personas->links() }}
             @endif
@@ -197,6 +202,12 @@
 @push('scripts')
     @include('personas.partials.modal-exportar')
 @endpush
+
+@can('personas.editar')
+    @push('scripts')
+        @include('personas.partials.edicion-rapida')
+    @endpush
+@endcan
 
 @can('personas.crear')
     @push('scripts')

@@ -18,7 +18,7 @@ class PersonaController extends Controller
     {
         $this->middleware('can:personas.ver')->only('index', 'exportar');
         $this->middleware('can:personas.crear')->only('create', 'store', 'importarRevisar', 'importar');
-        $this->middleware('can:personas.editar')->only('edit', 'update');
+        $this->middleware('can:personas.editar')->only('edit', 'update', 'rapido');
         $this->middleware('can:personas.eliminar')->only('destroy');
     }
 
@@ -138,6 +138,60 @@ class PersonaController extends Controller
         });
 
         return redirect()->route('personas.index')->with('ok', "Persona {$persona->nombre_completo} actualizada.");
+    }
+
+    /** Edición rápida desde el listado: cambia un solo campo y devuelve las celdas actualizadas. */
+    public function rapido(Request $request, Persona $persona)
+    {
+        $reglas = [
+            'tipo_persona_id' => ['required', 'integer', Rule::exists('personas_tipo', 'id')->where('estado', 1)],
+            'fecha_nacimiento' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'celular' => ['nullable', 'string', 'max:30'],
+            'bautizado' => ['required', Rule::in([0, 1])],
+            'estado' => ['required', Rule::in([0, 1])],
+        ];
+        $etiquetas = [
+            'tipo_persona_id' => 'tipo de persona',
+            'fecha_nacimiento' => 'fecha de nacimiento',
+        ];
+
+        $campo = $request->validate(['campo' => ['required', Rule::in(array_keys($reglas))]])['campo'];
+        $valor = $request->validate(['valor' => $reglas[$campo]], [
+            'before_or_equal' => 'La :attribute no puede ser una fecha futura.',
+        ], ['valor' => $etiquetas[$campo] ?? $campo])['valor'] ?? null;
+
+        $cambios = [$campo => $valor];
+        // Mismas reglas del formulario: sin bautizo no hay fecha, y elegir BAUTIZADO marca el bautizo
+        if ($campo === 'bautizado' && ! (int) $valor) {
+            $cambios['fecha_bautismo'] = null;
+        }
+        if ($campo === 'tipo_persona_id' && TipoPersona::whereKey($valor)->value('nombre') === TipoPersona::BAUTIZADO) {
+            $cambios['bautizado'] = 1;
+        }
+
+        $persona->update($cambios);
+        $persona->load('tipo');
+
+        $mensaje = $campo === 'tipo_persona_id' && (int) $persona->tipo_persona_id !== (int) $valor
+            ? "{$persona->nombre_completo} está bautizado(a), por eso su tipo sigue siendo {$persona->tipo?->nombre}."
+            : "{$persona->nombre_completo}: cambio guardado.";
+
+        $valores = [
+            'tipo_persona_id' => $persona->tipo_persona_id,
+            'fecha_nacimiento' => $persona->fecha_nacimiento?->format('Y-m-d'),
+            'celular' => $persona->celular,
+            'bautizado' => (int) $persona->bautizado,
+            'estado' => (int) $persona->estado,
+        ];
+
+        return response()->json([
+            'mensaje' => $mensaje,
+            'fecha_bautismo' => $persona->fecha_bautismo?->format('d/m/Y') ?? '',
+            'celdas' => collect($valores)->map(fn ($v, $c) => [
+                'valor' => (string) $v,
+                'html' => trim(view('personas.partials.celda', ['p' => $persona, 'campo' => $c])->render()),
+            ]),
+        ]);
     }
 
     public function destroy(Persona $persona)

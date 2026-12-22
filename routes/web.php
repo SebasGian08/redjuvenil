@@ -54,6 +54,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::post('personas/importar/revisar', [PersonaController::class, 'importarRevisar'])->name('personas.importar.revisar');
     Route::post('personas/importar', [PersonaController::class, 'importar'])->name('personas.importar');
     Route::get('personas/exportar', [PersonaController::class, 'exportar'])->name('personas.exportar');
+    Route::patch('personas/{persona}/rapido', [PersonaController::class, 'rapido'])->name('personas.rapido');
     Route::resource('personas', PersonaController::class)->except('show');
 
     // Células
