@@ -3,26 +3,26 @@
 <div class="row">
     <div class="col-md-4 mb-3">
         <label class="form-label" for="nombres">Nombres <span class="text-danger">*</span></label>
-        <input type="text" id="nombres" name="nombres" maxlength="100" autocomplete="given-name" required
+        <input type="text" id="nombres" name="nombres" data-solo="nombre" maxlength="100" autocomplete="given-name" required
                class="form-control @error('nombres') is-invalid @enderror" value="{{ old('nombres', $registro->nombres) }}">
         @error('nombres')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-4 mb-3">
         <label class="form-label" for="apellido_paterno">Apellido paterno <span class="text-danger">*</span></label>
-        <input type="text" id="apellido_paterno" name="apellido_paterno" maxlength="80" required
+        <input type="text" id="apellido_paterno" name="apellido_paterno" data-solo="nombre" maxlength="80" required
                class="form-control @error('apellido_paterno') is-invalid @enderror" value="{{ old('apellido_paterno', $registro->apellido_paterno) }}">
         @error('apellido_paterno')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-4 mb-3">
         <label class="form-label" for="apellido_materno">Apellido materno</label>
-        <input type="text" id="apellido_materno" name="apellido_materno" maxlength="80"
+        <input type="text" id="apellido_materno" name="apellido_materno" data-solo="nombre" maxlength="80"
                class="form-control @error('apellido_materno') is-invalid @enderror" value="{{ old('apellido_materno', $registro->apellido_materno) }}">
         @error('apellido_materno')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
     <div class="col-md-4 mb-3">
         <label class="form-label" for="celular">Celular <span class="text-danger">*</span></label>
-        <input type="tel" id="celular" name="celular" maxlength="30" autocomplete="tel" placeholder="9XX XXX XXX" required
+        <input type="tel" id="celular" name="celular" data-solo="celular" inputmode="numeric" pattern="9[0-9]{8}" title="9 números, empezando con 9" maxlength="30" autocomplete="tel" placeholder="9XX XXX XXX" required
                class="form-control @error('celular') is-invalid @enderror" value="{{ old('celular', $registro->celular) }}">
         @error('celular')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
@@ -47,13 +47,13 @@
 
     <div class="col-md-8 mb-3">
         <label class="form-label" for="direccion">Dirección <span class="text-danger">*</span></label>
-        <input type="text" id="direccion" name="direccion" maxlength="250" autocomplete="street-address" required
+        <input type="text" id="direccion" name="direccion" data-solo="direccion" maxlength="250" autocomplete="street-address" required
                class="form-control @error('direccion') is-invalid @enderror" value="{{ old('direccion', $registro->direccion) }}">
         @error('direccion')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-4 mb-3">
         <label class="form-label" for="distrito">Distrito <span class="text-danger">*</span></label>
-        <input type="text" id="distrito" name="distrito" maxlength="80" required
+        <input type="text" id="distrito" name="distrito" data-solo="nombre" maxlength="80" required
                class="form-control @error('distrito') is-invalid @enderror" value="{{ old('distrito', $registro->distrito) }}">
         @error('distrito')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
@@ -106,7 +106,7 @@
     </div>
     <div class="col-md-6 mb-3">
         <label class="form-label" for="profesion">Profesión</label>
-        <input type="text" id="profesion" name="profesion" maxlength="100"
+        <input type="text" id="profesion" name="profesion" data-solo="texto" maxlength="100"
                class="form-control @error('profesion') is-invalid @enderror" value="{{ old('profesion', $registro->profesion) }}">
         @error('profesion')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
@@ -116,19 +116,42 @@
 <div class="row">
     <div class="col-md-6 mb-3">
         <label class="form-label" for="emergencia_nombre">Nombre del contacto <span class="text-danger">*</span></label>
-        <input type="text" id="emergencia_nombre" name="emergencia_nombre" maxlength="150" placeholder="Ej.: Rosa Pérez (mamá)" required
+        <input type="text" id="emergencia_nombre" name="emergencia_nombre" data-solo="texto" maxlength="150" placeholder="Ej.: Rosa Pérez (mamá)" required
                class="form-control @error('emergencia_nombre') is-invalid @enderror" value="{{ old('emergencia_nombre', $registro->emergencia_nombre) }}">
         @error('emergencia_nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
     <div class="col-md-6 mb-3">
         <label class="form-label" for="emergencia_celular">Celular del contacto <span class="text-danger">*</span></label>
-        <input type="tel" id="emergencia_celular" name="emergencia_celular" maxlength="30" placeholder="9XX XXX XXX" required
+        <input type="tel" id="emergencia_celular" name="emergencia_celular" data-solo="celular" inputmode="numeric" pattern="9[0-9]{8}" title="9 números, empezando con 9" maxlength="30" placeholder="9XX XXX XXX" required
                class="form-control @error('emergencia_celular') is-invalid @enderror" value="{{ old('emergencia_celular', $registro->emergencia_celular) }}">
         @error('emergencia_celular')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 </div>
 
 <script>
+    // Quita al escribir lo que no va en cada campo (el servidor valida lo mismo al guardar)
+    (function () {
+        var noPermitido = {
+            nombre: /[^\p{L}\p{M} '’.\-]/gu,
+            texto: /[^\p{L}\p{M} '’.,()\/\-]/gu,
+            direccion: /[^\p{L}\p{M}\p{N} '’.,#°ºª()\/\-]/gu
+        };
+        document.querySelectorAll('[data-solo]').forEach(function (campo) {
+            var tipo = campo.dataset.solo;
+            function limpiar(e) {
+                if (e.type === 'input' && e.isComposing) return; // teclado del celular a mitad de palabra
+                var limpio = tipo === 'celular'
+                    ? campo.value.replace(/\D/g, '').replace(/^51(?=9\d{8})/, '').slice(0, 9)
+                    : campo.value.replace(noPermitido[tipo], '');
+                if (limpio === campo.value) return;
+                var pos = campo.selectionStart - (campo.value.length - limpio.length);
+                campo.value = limpio;
+                if (document.activeElement === campo) campo.setSelectionRange(Math.max(pos, 0), Math.max(pos, 0));
+            }
+            ['input', 'compositionend', 'change'].forEach(function (ev) { campo.addEventListener(ev, limpiar); });
+        });
+    })();
+
     // La fecha de bautismo solo se pide a quien está bautizado
     document.querySelectorAll('input[name="bautizado"]').forEach(function (radio) {
         radio.addEventListener('change', function () {

@@ -35,30 +35,45 @@ class GestionCenso
             }
         }
 
-        $celular = ['required', 'string', 'max:30', 'regex:/^\+?[0-9][0-9 \-]{5,}$/'];
+        // "+51 987-654-321" => "987654321"
+        foreach (['celular', 'emergencia_celular'] as $campo) {
+            if (is_string($request->input($campo))) {
+                $numero = preg_replace('/[\s\-]+/u', '', $request->input($campo));
+                $request->merge([$campo => preg_replace('/^\+?51(?=9\d{8}$)/', '', $numero)]);
+            }
+        }
+
+        // Las mismas reglas se aplican al escribir en censo/campos.blade.php
+        $celular = ['required', 'string', 'regex:/^9[0-9]{8}$/D'];
+        $nombre = "regex:/^\pL[\pL\pM '’.\-]*$/uD";
+        $texto = "regex:/^\pL[\pL\pM '’.,()\/\-]*$/uD";
+        $direccion = "regex:/^(?=.*\pL)[\pL\pM\pN '’.,#°ºª()\/\-]+$/uD";
 
         $datos = $request->validate([
-            'nombres' => ['required', 'string', 'max:100'],
-            'apellido_paterno' => ['required', 'string', 'max:80'],
-            'apellido_materno' => ['nullable', 'string', 'max:80'],
+            'nombres' => ['required', 'string', 'min:2', 'max:100', $nombre],
+            'apellido_paterno' => ['required', 'string', 'min:2', 'max:80', $nombre],
+            'apellido_materno' => ['nullable', 'string', 'min:2', 'max:80', $nombre],
             'celular' => $celular,
             'fecha_nacimiento' => ['required', 'date_format:Y-m-d', 'after:1900-01-01', 'before_or_equal:today'],
             'sexo' => ['required', Rule::in(['M', 'F'])],
-            'direccion' => ['required', 'string', 'max:250'],
-            'distrito' => ['required', 'string', 'max:80'],
+            'direccion' => ['required', 'string', 'min:5', 'max:250', $direccion],
+            'distrito' => ['required', 'string', 'min:3', 'max:80', $nombre],
             // 0 = ninguna o no sabe
             'ministerio_id' => ['required', Rule::in([0, ...$this->redes()->modelKeys()])],
             'bautizado' => ['required', Rule::in(['0', '1'])],
             'fecha_bautismo' => ['nullable', 'exclude_if:bautizado,0', 'date_format:Y-m-d', 'after_or_equal:fecha_nacimiento', 'before_or_equal:today'],
             'grado_instruccion' => ['required', Rule::in(array_keys(Persona::GRADOS))],
-            'profesion' => ['nullable', 'string', 'max:100'],
-            'emergencia_nombre' => ['required', 'string', 'max:150'],
+            'profesion' => ['nullable', 'string', 'min:3', 'max:100', $texto],
+            'emergencia_nombre' => ['required', 'string', 'min:2', 'max:150', $texto],
             'emergencia_celular' => $celular,
         ], [
             'before_or_equal' => 'La :attribute no puede ser una fecha futura.',
             'fecha_nacimiento.after' => 'Revisa el año de la fecha de nacimiento.',
             'fecha_bautismo.after_or_equal' => 'La fecha de bautismo no puede ser anterior a la de nacimiento.',
-            'regex' => 'Escribe un número válido en :attribute.',
+            'regex' => 'En :attribute escribe solo letras, sin números ni símbolos.',
+            'direccion.regex' => 'La dirección tiene símbolos no permitidos o le falta el nombre de la calle.',
+            'celular.regex' => 'El celular debe tener 9 números y empezar con 9.',
+            'emergencia_celular.regex' => 'El celular de emergencia debe tener 9 números y empezar con 9.',
             'bautizado.required' => 'Indica si está bautizado(a).',
         ], [
             'apellido_paterno' => 'apellido paterno',
