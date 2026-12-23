@@ -15,6 +15,16 @@ class Persona extends Model
 
     protected $table = 'personas';
 
+    /** Grados de instrucción: valor guardado => texto visible. */
+    public const GRADOS = [
+        'SECUNDARIA' => 'Secundaria',
+        'TECNICO_INCOMPLETO' => 'Superior técnico incompleto',
+        'TECNICO_COMPLETO' => 'Superior técnico completo',
+        'UNIVERSITARIO_INCOMPLETO' => 'Superior universitario incompleto',
+        'UNIVERSITARIO_COMPLETO' => 'Superior universitario completo',
+        'POSGRADO' => 'Posgrado',
+    ];
+
     protected $fillable = [
         'tipo_persona_id',
         'nombres',
@@ -28,6 +38,11 @@ class Persona extends Model
         'celular',
         'email',
         'direccion',
+        'distrito',
+        'grado_instruccion',
+        'profesion',
+        'emergencia_nombre',
+        'emergencia_celular',
         'fecha_conversion',
         'bautizado',
         'fecha_bautismo',

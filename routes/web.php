@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\CelulaController;
+use App\Http\Controllers\CensoController;
+use App\Http\Controllers\CensoRegistroController;
 use App\Http\Controllers\Configuracion\MinisterioController;
 use App\Http\Controllers\Configuracion\TipoContactoController;
 use App\Http\Controllers\Configuracion\TipoPersonaController;
@@ -31,6 +33,11 @@ Route::post('/logout', [LoginController::class, 'logout'])
     ->middleware('auth')
     ->name('logout');
 
+// Censo: formulario público. El límite es holgado porque muchos pueden compartir el mismo wifi
+Route::get('/registro', [CensoController::class, 'create'])->name('censo.create');
+Route::post('/registro', [CensoController::class, 'store'])->middleware('throttle:60,1')->name('censo.store');
+Route::get('/registro/gracias', [CensoController::class, 'gracias'])->name('censo.gracias');
+
 // Sistema (requiere sesión iniciada y usuario activo)
 Route::middleware(['auth', 'activo'])->group(function () {
     // Mi perfil (cualquier usuario autenticado)
@@ -56,6 +63,14 @@ Route::middleware(['auth', 'activo'])->group(function () {
     Route::get('personas/exportar', [PersonaController::class, 'exportar'])->name('personas.exportar');
     Route::patch('personas/{persona}/rapido', [PersonaController::class, 'rapido'])->name('personas.rapido');
     Route::resource('personas', PersonaController::class)->except('show');
+
+    // Verificación del censo
+    Route::prefix('registro/verificacion')->name('censo.registros.')->controller(CensoRegistroController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('{registro}', 'show')->name('show');
+        Route::post('{registro}/aprobar', 'aprobar')->name('aprobar');
+        Route::post('{registro}/rechazar', 'rechazar')->name('rechazar');
+    });
 
     // Células
     Route::get('celulas/historial', [CelulaController::class, 'historial'])->name('celulas.historial');

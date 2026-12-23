@@ -63,7 +63,7 @@ php artisan migrate --seed --force
 
 Este comando:
 
-- Crea las **16 tablas** del sistema más la tabla `migrations`, que Laravel usa para saber qué migraciones ya se ejecutaron.
+- Crea las **17 tablas** del sistema más la tabla `migrations`, que Laravel usa para saber qué migraciones ya se ejecutaron.
 - Carga los **catálogos**:
   - 5 roles.
   - 8 tipos de persona.
@@ -108,6 +108,7 @@ La carpeta `storage/` y la carpeta `bootstrap/cache/` deben tener permiso de esc
 | 14 | celula_historial | personas, celulas, usuarios |
 | 15 | celula_responsables_historial | personas, celulas, usuarios |
 | 16 | seguimientos | celulas, personas, tipos_contacto, usuarios |
+| 17 | censo_registros | personas, ministerios, usuarios |
 
 ## Importante
 

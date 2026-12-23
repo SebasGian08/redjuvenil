@@ -37,6 +37,15 @@
             </li>
         @endcan
 
+        @can('personas.crear')
+            <li class="menu-item {{ request()->routeIs('censo.registros.*') ? 'active' : '' }}">
+                <a href="{{ route('censo.registros.index') }}" class="menu-link">
+                    <i class="menu-icon tf-icons bx bx-clipboard"></i>
+                    <div>{{ \App\Models\CensoRegistro::NOMBRE }}</div>
+                </a>
+            </li>
+        @endcan
+
         @can('celulas.ver')
             <li class="menu-item {{ request()->routeIs('celulas.*') ? 'active open' : '' }}">
                 <a href="javascript:void(0);" class="menu-link menu-toggle">

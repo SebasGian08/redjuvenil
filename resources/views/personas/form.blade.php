@@ -124,6 +124,47 @@
                             @error('direccion')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
 
+                        <div class="row mt-3">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="distrito">Distrito</label>
+                                <input type="text" id="distrito" name="distrito" maxlength="80"
+                                       class="form-control @error('distrito') is-invalid @enderror"
+                                       value="{{ old('distrito', $persona->distrito) }}">
+                                @error('distrito')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="grado_instruccion">Grado de instrucción</label>
+                                <select id="grado_instruccion" name="grado_instruccion" class="form-select @error('grado_instruccion') is-invalid @enderror">
+                                    <option value="">— Seleccionar —</option>
+                                    @foreach (\App\Models\Persona::GRADOS as $valor => $texto)
+                                        <option value="{{ $valor }}" @selected(old('grado_instruccion', $persona->grado_instruccion) === $valor)>{{ $texto }}</option>
+                                    @endforeach
+                                </select>
+                                @error('grado_instruccion')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="profesion">Profesión</label>
+                                <input type="text" id="profesion" name="profesion" maxlength="100"
+                                       class="form-control @error('profesion') is-invalid @enderror"
+                                       value="{{ old('profesion', $persona->profesion) }}">
+                                @error('profesion')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label" for="emergencia_nombre">En caso de emergencia llamar a</label>
+                                <input type="text" id="emergencia_nombre" name="emergencia_nombre" maxlength="150"
+                                       class="form-control @error('emergencia_nombre') is-invalid @enderror"
+                                       value="{{ old('emergencia_nombre', $persona->emergencia_nombre) }}">
+                                @error('emergencia_nombre')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="emergencia_celular">Celular de emergencia</label>
+                                <input type="text" id="emergencia_celular" name="emergencia_celular" maxlength="30"
+                                       class="form-control @error('emergencia_celular') is-invalid @enderror"
+                                       value="{{ old('emergencia_celular', $persona->emergencia_celular) }}">
+                                @error('emergencia_celular')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+
                         {{-- Ministerios --}}
                         @php($marcados = collect(old('ministerios', $ministeriosPersona->keys()->all()))->map(fn ($id) => (int) $id))
                         <h6 class="mt-4 mb-2 text-muted text-uppercase small">Ministerios</h6>
